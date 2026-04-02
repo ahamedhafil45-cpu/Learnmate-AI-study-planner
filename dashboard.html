@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – LearnMate</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container">
+    <a href="index.html" class="nav-logo"><i class="fas fa-graduation-cap"></i>Learn<span>Mate</span></a>
+    <div class="nav-links">
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="planner.html">Study Planner</a>
+      <a href="progress.html">Progress</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+      <button class="btn-ghost" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    <button class="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-user">
+        <div class="user-avatar" id="sidebar-avatar">J</div>
+        <div>
+          <div class="user-info-name" id="sidebar-name">Loading…</div>
+          <div class="user-info-role">Student</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Main</div>
+        <a href="dashboard.html" class="active"><i class="fas fa-th-large"></i> Dashboard</a>
+        <a href="planner.html"><i class="fas fa-calendar-alt"></i> Study Planner</a>
+        <a href="progress.html"><i class="fas fa-chart-bar"></i> Progress</a>
+        <div class="sidebar-section-label">Settings</div>
+        <a href="#" onclick="toggleTheme()"><i class="fas fa-moon"></i> Dark Mode</a>
+        <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+
+      <!-- Header -->
+      <div class="page-header fade-up">
+        <h1 id="welcome-msg">Good morning! 👋</h1>
+        <p id="welcome-sub">Here's your study overview for today.</p>
+      </div>
+
+      <!-- AI Tip -->
+      <div class="ai-tip fade-up delay-1" id="ai-tip-box" style="margin-bottom:28px">
+        <div class="ai-tip-icon">🤖</div>
+        <div class="ai-tip-content">
+          <h4>AI Suggestion</h4>
+          <p id="ai-tip-text">Loading your personalized tip…</p>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-row fade-up delay-1">
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-label">Subjects</span>
+            <div class="stat-card-icon" style="background:var(--accent-light);color:var(--accent)"><i class="fas fa-book"></i></div>
+          </div>
+          <div class="stat-card-value" id="stat-subjects">0</div>
+          <div class="stat-card-change">Active subjects</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-label">Today's Hours</span>
+            <div class="stat-card-icon" style="background:var(--blue-light);color:var(--blue)"><i class="fas fa-clock"></i></div>
+          </div>
+          <div class="stat-card-value" id="stat-hours">0h</div>
+          <div class="stat-card-change">Planned today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-label">Completed</span>
+            <div class="stat-card-icon" style="background:#dcfce7;color:#15803d"><i class="fas fa-check-circle"></i></div>
+          </div>
+          <div class="stat-card-value" id="stat-completed">0</div>
+          <div class="stat-card-change">Tasks done</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-header">
+            <span class="stat-card-label">Next Exam</span>
+            <div class="stat-card-icon" style="background:#fef3c7;color:#b45309"><i class="fas fa-flag"></i></div>
+          </div>
+          <div class="stat-card-value" id="stat-exam">—</div>
+          <div class="stat-card-change" id="stat-exam-sub">No exams set</div>
+        </div>
+      </div>
+
+      <!-- Content grid -->
+      <div class="content-grid fade-up delay-2">
+
+        <!-- Today's tasks -->
+        <div class="card">
+          <div class="card-title">
+            Today's Sessions
+            <a href="planner.html">View Plan →</a>
+          </div>
+          <div class="task-list" id="today-tasks">
+            <div style="color:var(--text3);font-size:.9rem;text-align:center;padding:20px">
+              <i class="fas fa-calendar-plus" style="font-size:2rem;opacity:.3;display:block;margin-bottom:10px"></i>
+              No sessions yet. <a href="planner.html" style="color:var(--accent)">Create a plan →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column -->
+        <div style="display:flex;flex-direction:column;gap:24px">
+
+          <!-- Quick actions -->
+          <div class="card">
+            <div class="card-title">Quick Actions</div>
+            <div class="quick-actions">
+              <a href="planner.html" class="quick-action">
+                <i class="fas fa-wand-magic-sparkles"></i>
+                <span>Create Plan</span>
+              </a>
+              <a href="progress.html" class="quick-action">
+                <i class="fas fa-chart-bar"></i>
+                <span>Progress</span>
+              </a>
+              <a href="planner.html#add-subject" class="quick-action">
+                <i class="fas fa-plus-circle"></i>
+                <span>Add Subject</span>
+              </a>
+              <a href="progress.html" class="quick-action">
+                <i class="fas fa-check-double"></i>
+                <span>Mark Tasks</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Quote -->
+          <div class="quote-card" id="quote-card">
+            <div class="quote-text" id="quote-text">Loading quote…</div>
+            <div class="quote-author" id="quote-author">—</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Upcoming exams -->
+      <div class="card fade-up delay-3" style="margin-top:24px">
+        <div class="card-title">
+          Upcoming Exams
+          <a href="planner.html">Manage →</a>
+        </div>
+        <div class="exam-list" id="exam-list">
+          <div style="color:var(--text3);font-size:.9rem;text-align:center;padding:20px">
+            No exams set. <a href="planner.html" style="color:var(--accent)">Add exam dates →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject progress overview -->
+      <div class="card fade-up delay-4" style="margin-top:24px">
+        <div class="card-title">
+          Subject Progress
+          <a href="progress.html">Full report →</a>
+        </div>
+        <div id="subject-progress-overview" class="subject-progress-list"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const user = getCurrentUser();
+  if (!user) { window.location.href = 'login.html'; return; }
+
+  // Welcome
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  document.getElementById('welcome-msg').textContent = `Good ${greet}, ${user.name.split(' ')[0]}! 👋`;
+  document.getElementById('welcome-sub').textContent = `Here's your study overview for ${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}.`;
+
+  // Sidebar
+  document.getElementById('sidebar-name').textContent = user.name;
+  document.getElementById('sidebar-avatar').textContent = user.name.charAt(0).toUpperCase();
+
+  // Quote
+  const q = getRandomQuote();
+  document.getElementById('quote-text').textContent = q.text;
+  document.getElementById('quote-author').textContent = '— ' + q.author;
+
+  // Subjects
+  const subjects = JSON.parse(localStorage.getItem('lm_subjects') || '[]');
+  document.getElementById('stat-subjects').textContent = subjects.length;
+  const dailyH = localStorage.getItem('lm_daily_hours') || '0';
+  document.getElementById('stat-hours').textContent = dailyH + 'h';
+
+  // AI Tip
+  document.getElementById('ai-tip-text').innerHTML = getAISuggestion(subjects);
+
+  // Progress / tasks
+  const prog = getProgress();
+  const done = prog.tasks.filter(t => t.status === 'done').length;
+  document.getElementById('stat-completed').textContent = done;
+
+  // Today's sessions (first 5 from progress tasks)
+  const todayContainer = document.getElementById('today-tasks');
+  if (prog.tasks.length > 0) {
+    todayContainer.innerHTML = '';
+    prog.tasks.slice(0, 5).forEach(t => {
+      const div = document.createElement('div');
+      div.className = 'task-item';
+      div.innerHTML = `
+        <div class="task-check ${t.status==='done'?'checked':''}" onclick="toggleTask(${t.id})">
+          ${t.status==='done'?'<i class="fas fa-check"></i>':''}
+        </div>
+        <div class="task-text ${t.status==='done'?'done':''}">${t.task}</div>
+        <span class="task-meta">${t.subject}</span>
+      `;
+      todayContainer.appendChild(div);
+    });
+  }
+
+  // Exams
+  const exams = JSON.parse(localStorage.getItem('lm_exams') || '[]');
+  const examList = document.getElementById('exam-list');
+  if (exams.length > 0) {
+    examList.innerHTML = '';
+    const sorted = exams.sort((a,b) => new Date(a.date)-new Date(b.date));
+    sorted.forEach(ex => {
+      const d = new Date(ex.date);
+      const days = Math.ceil((d-new Date())/86400000);
+      examList.innerHTML += `
+        <div class="exam-item">
+          <div class="exam-date-box">
+            <div class="exam-date-day">${d.getDate()}</div>
+            <div class="exam-date-month">${d.toLocaleString('en',{month:'short'})}</div>
+          </div>
+          <div class="exam-info">
+            <div class="exam-name">${ex.subject}</div>
+            <div class="exam-time">${days > 0 ? days + ' days away' : 'Today!'}</div>
+          </div>
+          <span class="badge ${days<=7?'badge-high':days<=14?'badge-medium':'badge-low'}">${days<=7?'Soon':days<=14?'Coming':'Later'}</span>
+        </div>`;
+    });
+    // Next exam stat
+    if (sorted.length > 0) {
+      const next = sorted[0];
+      const d = new Date(next.date);
+      const days = Math.ceil((d-new Date())/86400000);
+      document.getElementById('stat-exam').textContent = days + 'd';
+      document.getElementById('stat-exam-sub').textContent = next.subject;
+    }
+  }
+
+  // Subject progress
+  const spContainer = document.getElementById('subject-progress-overview');
+  if (subjects.length > 0) {
+    spContainer.innerHTML = '';
+    subjects.forEach((sub, i) => {
+      const col = SUBJECT_COLORS[i % SUBJECT_COLORS.length];
+      const subTasks = prog.tasks.filter(t => t.subject === sub.name);
+      const pct = subTasks.length ? Math.round(subTasks.filter(t=>t.status==='done').length/subTasks.length*100) : 0;
+      spContainer.innerHTML += `
+        <div class="subject-progress-item">
+          <div class="subject-progress-header">
+            <span class="subject-progress-name">${sub.name}</span>
+            <span class="subject-progress-pct">${pct}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:${col.text}"></div>
+          </div>
+        </div>`;
+    });
+  }
+});
+
+function toggleTask(id) {
+  const prog = getProgress();
+  const t = prog.tasks.find(t => t.id === id);
+  if (t) {
+    t.status = t.status === 'done' ? 'pending' : 'done';
+    saveProgress(prog);
+    location.reload();
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progress Tracker – LearnMate</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .donut-svg { transform: rotate(-90deg); }
+    .donut-circle-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+    .donut-circle-fg { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .8s cubic-bezier(.4,0,.2,1); }
+    .streak-badge {
+      display:inline-flex;align-items:center;gap:8px;
+      padding:10px 20px;border-radius:100px;
+      background:linear-gradient(135deg,var(--accent-light),var(--blue-light));
+      border:1px solid var(--border);font-weight:600;
+    }
+    .add-task-form { display:flex;gap:10px;flex-wrap:wrap;margin-top:16px; }
+    .add-task-form input, .add-task-form select { flex:1;min-width:120px; }
+    .filter-tabs { display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap; }
+    .filter-tab {
+      padding:7px 18px;border-radius:100px;font-family:var(--font-ui);
+      font-size:.8rem;font-weight:600;border:1.5px solid var(--border);
+      color:var(--text2);background:none;transition:all var(--transition);
+    }
+    .filter-tab.active { background:var(--accent);color:#fff;border-color:var(--accent); }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container">
+    <a href="index.html" class="nav-logo"><i class="fas fa-graduation-cap"></i>Learn<span>Mate</span></a>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="planner.html">Study Planner</a>
+      <a href="progress.html" class="active">Progress</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+      <button class="btn-ghost" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    <button class="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-content">
+  <main class="main-content" style="padding:36px 40px">
+
+    <div class="page-header fade-up">
+      <h1>Progress Tracker</h1>
+      <p>Track your completed tasks and subject-wise progress.</p>
+    </div>
+
+    <!-- Overview cards -->
+    <div class="progress-overview fade-up delay-1">
+      <div class="progress-big-card">
+        <div style="margin-bottom:12px">
+          <div class="donut-wrapper">
+            <svg width="100" height="100" class="donut-svg" viewBox="0 0 100 100">
+              <circle class="donut-circle-bg" cx="50" cy="50" r="40" />
+              <circle class="donut-circle-fg" id="donut-fg" cx="50" cy="50" r="40"
+                stroke-dasharray="251" stroke-dashoffset="251" />
+            </svg>
+          </div>
+        </div>
+        <div class="big-stat" id="overall-pct">0%</div>
+        <div class="big-stat-label">Overall Completion</div>
+      </div>
+      <div class="progress-big-card">
+        <div style="font-size:2.5rem;margin-bottom:8px">✅</div>
+        <div class="big-stat" id="done-count">0</div>
+        <div class="big-stat-label">Tasks Completed</div>
+      </div>
+      <div class="progress-big-card">
+        <div style="font-size:2.5rem;margin-bottom:8px">⏳</div>
+        <div class="big-stat" id="pending-count">0</div>
+        <div class="big-stat-label">Tasks Pending</div>
+      </div>
+    </div>
+
+    <!-- Streak + AI tip -->
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:28px" class="fade-up delay-2">
+      <div class="streak-badge">
+        🔥 <span id="streak-text">3-day study streak!</span>
+      </div>
+      <div class="ai-tip" style="flex:1;min-width:240px">
+        <div class="ai-tip-icon">💡</div>
+        <div class="ai-tip-content">
+          <h4>Today's AI Insight</h4>
+          <p id="progress-ai-tip">Loading personalized insight…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two column layout -->
+    <div class="content-grid fade-up delay-2" style="margin-bottom:28px">
+
+      <!-- Subject progress -->
+      <div class="card">
+        <div class="card-title">Subject Breakdown</div>
+        <div class="subject-progress-list" id="subject-breakdown"></div>
+      </div>
+
+      <!-- Quote + add task -->
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="quote-card" id="quote-block">
+          <div class="quote-text" id="prog-quote"></div>
+          <div class="quote-author" id="prog-quote-author"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Add Custom Task</div>
+          <div class="add-task-form">
+            <input class="form-input" type="text" id="new-task-name" placeholder="Task description…" />
+            <select class="form-select" id="new-task-subject" style="flex:0;min-width:130px"></select>
+            <button class="btn-primary" onclick="addCustomTask()" style="flex:0;white-space:nowrap">
+              <i class="fas fa-plus"></i> Add
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Task list full -->
+    <div class="card fade-up delay-3">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:0">All Tasks</div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="filterTasks('all',this)">All</button>
+          <button class="filter-tab" onclick="filterTasks('pending',this)">Pending</button>
+          <button class="filter-tab" onclick="filterTasks('done',this)">Completed</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tasks-table">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Subject</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tasks-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="script.js"></script>
+<script>
+let currentFilter = 'all';
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!getCurrentUser()) { window.location.href = 'login.html'; return; }
+
+  // Quote
+  const q = getRandomQuote();
+  document.getElementById('prog-quote').textContent = q.text;
+  document.getElementById('prog-quote-author').textContent = '— ' + q.author;
+
+  // Populate subject dropdown
+  const subjects = JSON.parse(localStorage.getItem('lm_subjects') || '[]');
+  const sel = document.getElementById('new-task-subject');
+  subjects.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.name; opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+  if (!subjects.length) {
+    const opt = document.createElement('option');
+    opt.value = 'General'; opt.textContent = 'General';
+    sel.appendChild(opt);
+  }
+
+  // AI tip
+  document.getElementById('progress-ai-tip').innerHTML = getAISuggestion(subjects);
+
+  renderAll();
+});
+
+function renderAll() {
+  const prog = getProgress();
+  const done = prog.tasks.filter(t => t.status === 'done').length;
+  const total = prog.tasks.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('done-count').textContent = done;
+  document.getElementById('pending-count').textContent = total - done;
+
+  // Donut
+  const circumference = 2 * Math.PI * 40;
+  const offset = circumference - (pct/100)*circumference;
+  document.getElementById('donut-fg').style.strokeDasharray = circumference;
+  document.getElementById('donut-fg').style.strokeDashoffset = offset;
+
+  // Subject breakdown
+  const subjects = JSON.parse(localStorage.getItem('lm_subjects') || '[]');
+  const breakdown = document.getElementById('subject-breakdown');
+  breakdown.innerHTML = '';
+  if (subjects.length === 0) {
+    breakdown.innerHTML = '<p style="color:var(--text3);font-size:.9rem">No subjects found. <a href="planner.html" style="color:var(--accent)">Add subjects →</a></p>';
+  } else {
+    subjects.forEach((sub, i) => {
+      const col = SUBJECT_COLORS[i % SUBJECT_COLORS.length];
+      const subTasks = prog.tasks.filter(t => t.subject === sub.name);
+      const subDone = subTasks.filter(t => t.status === 'done').length;
+      const subPct = subTasks.length ? Math.round(subDone/subTasks.length*100) : 0;
+      breakdown.innerHTML += `
+        <div class="subject-progress-item">
+          <div class="subject-progress-header">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="color-dot" style="background:${col.text}"></div>
+              <span class="subject-progress-name">${sub.name}</span>
+              <span class="badge badge-${sub.priority.toLowerCase()}">${sub.priority}</span>
+            </div>
+            <span class="subject-progress-pct">${subDone}/${subTasks.length} · ${subPct}%</span>
+          </div>
+          <div class="progress-bar" style="margin-top:6px">
+            <div class="progress-fill" style="width:${subPct}%;background:${col.text}"></div>
+          </div>
+        </div>`;
+    });
+  }
+
+  renderTaskTable(currentFilter);
+}
+
+function renderTaskTable(filter) {
+  const prog = getProgress();
+  let tasks = prog.tasks;
+  if (filter === 'done') tasks = tasks.filter(t => t.status === 'done');
+  if (filter === 'pending') tasks = tasks.filter(t => t.status === 'pending');
+
+  const tbody = document.getElementById('tasks-tbody');
+  if (!tasks.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text3)">No tasks found.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = '';
+  tasks.forEach(t => {
+    tbody.innerHTML += `
+      <tr id="row-${t.id}">
+        <td style="${t.status==='done'?'text-decoration:line-through;color:var(--text3)':''}">${t.task}</td>
+        <td><span style="font-weight:500">${t.subject}</span></td>
+        <td style="color:var(--text3);font-size:.82rem">${t.date || '—'}</td>
+        <td>
+          <span class="badge ${t.status==='done'?'badge-low':'badge-medium'}" style="font-size:.7rem">
+            ${t.status==='done'?'✅ Done':'⏳ Pending'}
+          </span>
+        </td>
+        <td>
+          <button class="mark-done-btn ${t.status==='done'?'done':''}" onclick="toggleTask(${t.id})">
+            ${t.status==='done'?'<i class="fas fa-check"></i> Done':'Mark Done'}
+          </button>
+          <button onclick="deleteTask(${t.id})" style="margin-left:6px;padding:6px;border-radius:6px;border:none;background:none;color:var(--text3);cursor:pointer" title="Delete">
+            <i class="fas fa-trash"></i>
+          </button>
+        </td>
+      </tr>`;
+  });
+}
+
+function filterTasks(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderTaskTable(filter);
+}
+
+function toggleTask(id) {
+  const prog = getProgress();
+  const t = prog.tasks.find(t => t.id === id);
+  if (!t) return;
+  t.status = t.status === 'done' ? 'pending' : 'done';
+  saveProgress(prog);
+  showToast(t.status === 'done' ? '✅ Task marked complete!' : 'Task moved back to pending', t.status === 'done' ? 'success' : 'info');
+  renderAll();
+}
+
+function deleteTask(id) {
+  const prog = getProgress();
+  prog.tasks = prog.tasks.filter(t => t.id !== id);
+  saveProgress(prog);
+  showToast('Task deleted.', 'info');
+  renderAll();
+}
+
+function addCustomTask() {
+  const name = document.getElementById('new-task-name').value.trim();
+  const subject = document.getElementById('new-task-subject').value;
+  if (!name) { showToast('Please enter a task description.', 'error'); return; }
+
+  const prog = getProgress();
+  const id = Date.now();
+  prog.tasks.push({
+    id,
+    task: name,
+    subject: subject || 'General',
+    status: 'pending',
+    date: new Date().toLocaleDateString(),
+  });
+  saveProgress(prog);
+  document.getElementById('new-task-name').value = '';
+  showToast('Task added! 📝', 'success');
+  renderAll();
+}
+</script>
+</body>
+</html>

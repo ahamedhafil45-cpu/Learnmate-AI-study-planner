@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login – LearnMate</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+
+<div class="auth-page">
+  <!-- Visual side -->
+  <div class="auth-visual">
+    <div class="auth-visual-content">
+      <a href="index.html" class="nav-logo" style="margin-bottom:40px;display:flex;color:#fff">
+        <i class="fas fa-graduation-cap"></i>&nbsp;Learn<span style="color:var(--accent)">Mate</span>
+      </a>
+      <h2>Welcome <em>back</em> to your study hub</h2>
+      <p>Your AI study plan is waiting. Pick up right where you left off.</p>
+      <div class="auth-feature-list" style="margin-top:36px">
+        <div class="auth-feature"><i class="fas fa-bolt"></i> Your schedule auto-updates daily</div>
+        <div class="auth-feature"><i class="fas fa-shield-alt"></i> Your data is saved securely locally</div>
+        <div class="auth-feature"><i class="fas fa-sync-alt"></i> Sync progress across sessions</div>
+      </div>
+      <div style="margin-top:48px;padding:20px;background:rgba(255,255,255,0.07);border-radius:14px;border:1px solid rgba(255,255,255,0.1)">
+        <div style="font-size:.95rem;opacity:.85;line-height:1.6;font-style:italic">"LearnMate helped me go from a C to an A in Physics in just 6 weeks!"</div>
+        <div style="margin-top:10px;font-size:.8rem;opacity:.5">— Priya S., Engineering Student</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form side -->
+  <div class="auth-form-side">
+    <div class="auth-form-wrapper">
+      <a href="index.html" class="auth-logo">
+        <i class="fas fa-graduation-cap" style="color:var(--accent)"></i>
+        <span class="auth-logo-text">Learn<span>Mate</span></span>
+      </a>
+      <div class="auth-form-header">
+        <h1>Log in to your account</h1>
+        <p>Don't have an account? <a href="signup.html">Sign up free</a></p>
+      </div>
+
+      <div id="login-alert" class="alert alert-error hidden" style="margin-bottom:20px">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="login-alert-msg">Invalid email or password.</span>
+      </div>
+
+      <form class="auth-form" id="login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input class="form-input" type="email" id="email" placeholder="jane@example.com" autocomplete="email" />
+          <span class="form-error" id="email-error"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="password-wrapper">
+            <input class="form-input" type="password" id="password" placeholder="Your password" autocomplete="current-password" />
+            <button type="button" class="password-toggle" onclick="togglePw()">
+              <i id="pw-icon" class="fas fa-eye"></i>
+            </button>
+          </div>
+          <span class="form-error" id="password-error"></span>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:.85rem">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text2)">
+            <input type="checkbox" id="remember" style="width:16px;height:16px;accent-color:var(--accent)" />
+            Remember me
+          </label>
+          <a href="#" style="color:var(--accent);font-weight:500" onclick="showToast('Password reset not available in demo','info')">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="auth-submit" id="login-btn">
+          <i class="fas fa-sign-in-alt"></i> Log In
+        </button>
+
+        <div class="divider">or</div>
+
+        <button type="button" class="btn-secondary" style="width:100%;justify-content:center;padding:13px" onclick="demoLogin()">
+          <i class="fas fa-flask"></i> Continue with Demo Account
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<button class="theme-toggle" onclick="toggleTheme()" style="position:fixed;top:16px;right:16px;z-index:200">
+  <i class="fas fa-moon"></i>
+</button>
+
+<script src="script.js"></script>
+<script>
+function togglePw() {
+  const inp = document.getElementById('password');
+  const icon = document.getElementById('pw-icon');
+  if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+  else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+}
+
+function demoLogin() {
+  // Create demo user if doesn't exist
+  const users = JSON.parse(localStorage.getItem('lm_users') || '[]');
+  let demo = users.find(u => u.email === 'demo@learnmate.ai');
+  if (!demo) {
+    demo = { name: 'Demo Student', email: 'demo@learnmate.ai', password: 'demo123' };
+    users.push(demo);
+    localStorage.setItem('lm_users', JSON.stringify(users));
+    seedDemoUser('Demo Student');
+  }
+  localStorage.setItem('lm_current_user', JSON.stringify({ name: demo.name, email: demo.email }));
+  showToast('Welcome back, Demo Student! 👋', 'success');
+  setTimeout(() => window.location.href = 'dashboard.html', 800);
+}
+
+document.getElementById('login-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  let valid = true;
+  const email = document.getElementById('email').value.trim();
+  const pw = document.getElementById('password').value;
+
+  if (!validateEmail(email)) { showError('email', 'Please enter a valid email.'); valid = false; }
+  else showError('email', '');
+  if (!pw) { showError('password', 'Please enter your password.'); valid = false; }
+  else showError('password', '');
+  if (!valid) return;
+
+  const users = JSON.parse(localStorage.getItem('lm_users') || '[]');
+  const user = users.find(u => u.email === email && u.password === pw);
+  if (!user) {
+    document.getElementById('login-alert').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('login-alert').classList.add('hidden');
+  localStorage.setItem('lm_current_user', JSON.stringify({ name: user.name, email: user.email }));
+  showToast(`Welcome back, ${user.name}! 👋`, 'success');
+  const btn = document.getElementById('login-btn');
+  btn.innerHTML = '<i class="fas fa-check"></i> Logged in!';
+  btn.disabled = true;
+  setTimeout(() => window.location.href = 'dashboard.html', 900);
+});
+
+function seedDemoUser(name) {
+  const subjects = [
+    { name: 'Mathematics', examDate: '', priority: 'High', color: 0 },
+    { name: 'Physics', examDate: '', priority: 'High', color: 1 },
+    { name: 'Chemistry', examDate: '', priority: 'Medium', color: 2 },
+    { name: 'English', examDate: '', priority: 'Low', color: 3 },
+    { name: 'Biology', examDate: '', priority: 'Medium', color: 4 },
+  ];
+  const now = new Date();
+  const exams = [
+    { subject: 'Mathematics', date: new Date(now.getTime() + 14*86400000).toISOString().split('T')[0] },
+    { subject: 'Physics', date: new Date(now.getTime() + 21*86400000).toISOString().split('T')[0] },
+    { subject: 'Chemistry', date: new Date(now.getTime() + 28*86400000).toISOString().split('T')[0] },
+  ];
+  localStorage.setItem('lm_subjects', JSON.stringify(subjects));
+  localStorage.setItem('lm_exams', JSON.stringify(exams));
+  localStorage.setItem('lm_daily_hours', '6');
+  const tasks = [
+    { id: 1, subject: 'Mathematics', task: 'Complete Chapter 5 Exercises', status: 'done', date: new Date().toLocaleDateString() },
+    { id: 2, subject: 'Physics', task: 'Review Wave Optics', status: 'done', date: new Date().toLocaleDateString() },
+    { id: 3, subject: 'Chemistry', task: 'Practice Organic Reactions', status: 'pending', date: new Date().toLocaleDateString() },
+    { id: 4, subject: 'English', task: 'Essay Draft — Romanticism', status: 'pending', date: new Date().toLocaleDateString() },
+    { id: 5, subject: 'Biology', task: 'Revise Cell Division', status: 'pending', date: new Date().toLocaleDateString() },
+    { id: 6, subject: 'Mathematics', task: 'Mock Test — Calculus', status: 'pending', date: new Date().toLocaleDateString() },
+  ];
+  saveProgress({ tasks });
+}
+</script>
+</body>
+</html>

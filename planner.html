@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Planner – LearnMate</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .planner-tabs { display:flex;gap:8px;margin-bottom:24px; }
+    .planner-tab {
+      padding:8px 20px;border-radius:100px;
+      font-family:var(--font-ui);font-size:.875rem;font-weight:600;
+      border:1.5px solid var(--border);color:var(--text2);
+      transition:all var(--transition);background:none;
+    }
+    .planner-tab.active { background:var(--accent);color:#fff;border-color:var(--accent); }
+    .tab-content { display:none; }
+    .tab-content.active { display:block; }
+    .color-dot { width:12px;height:12px;border-radius:50%;flex-shrink:0; }
+    .plan-saved-badge {
+      display:inline-flex;align-items:center;gap:6px;
+      padding:5px 14px;border-radius:100px;
+      background:#dcfce7;color:#15803d;font-size:.8rem;font-weight:600;
+    }
+    [data-theme="dark"] .plan-saved-badge { background:#0f3d1f; }
+    .timetable-actions { display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .spinner { animation:spin .8s linear infinite;display:inline-block; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container">
+    <a href="index.html" class="nav-logo"><i class="fas fa-graduation-cap"></i>Learn<span>Mate</span></a>
+    <div class="nav-links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="planner.html" class="active">Study Planner</a>
+      <a href="progress.html">Progress</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+      <button class="btn-ghost" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+    <button class="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="planner-layout">
+
+    <!-- Form Panel -->
+    <div class="planner-form-panel">
+      <div class="card">
+        <div class="card-title" style="font-size:1rem;margin-bottom:6px">
+          <span><i class="fas fa-wand-magic-sparkles" style="color:var(--accent)"></i> AI Planner Setup</span>
+        </div>
+        <p style="font-size:.82rem;color:var(--text3);margin-bottom:20px">Configure your subjects and preferences to generate a smart timetable.</p>
+
+        <!-- Subjects -->
+        <div class="form-group" style="margin-bottom:8px">
+          <label class="form-label">Subjects</label>
+        </div>
+        <div class="subjects-list" id="subjects-list"></div>
+        <button class="add-subject-btn" id="add-subject-btn" onclick="addSubjectRow()">
+          <i class="fas fa-plus"></i> Add Subject
+        </button>
+
+        <div style="height:20px"></div>
+
+        <!-- Settings -->
+        <div class="form-group">
+          <label class="form-label">Daily Study Hours</label>
+          <input class="form-input" type="number" id="daily-hours" min="1" max="16" value="6" placeholder="e.g. 6" />
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label class="form-label">Plan Start Date</label>
+          <input class="form-input" type="date" id="start-date" />
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label class="form-label">Plan Duration (Days)</label>
+          <select class="form-select" id="plan-days">
+            <option value="7">7 days (1 week)</option>
+            <option value="14" selected>14 days (2 weeks)</option>
+            <option value="21">21 days (3 weeks)</option>
+            <option value="30">30 days (1 month)</option>
+          </select>
+        </div>
+
+        <div style="height:8px"></div>
+        <button class="generate-btn" id="generate-btn" onclick="generatePlan()">
+          <i class="fas fa-wand-magic-sparkles"></i> Generate AI Timetable
+        </button>
+      </div>
+    </div>
+
+    <!-- Timetable Panel -->
+    <div class="timetable-panel">
+      <div class="page-header">
+        <h1>Study Timetable</h1>
+        <p>Your AI-generated personalized schedule.</p>
+      </div>
+
+      <div class="timetable-actions" id="timetable-actions" style="display:none">
+        <span class="plan-saved-badge" id="plan-badge"><i class="fas fa-check-circle"></i> Plan Saved</span>
+        <button class="btn-secondary" onclick="exportTimetable()"><i class="fas fa-download"></i> Export</button>
+        <button class="btn-ghost" onclick="clearPlan()"><i class="fas fa-trash"></i> Clear</button>
+        <div class="planner-tabs" style="margin:0 0 0 auto">
+          <button class="planner-tab active" onclick="switchView('daily',this)">Daily</button>
+          <button class="planner-tab" onclick="switchView('table',this)">Table</button>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="timetable-empty card" id="empty-state">
+        <i class="fas fa-calendar-alt"></i>
+        <h3 style="font-family:var(--font-display);font-size:1.2rem;color:var(--text)">No plan yet</h3>
+        <p>Fill in your subjects and settings on the left, then click <strong>Generate AI Timetable</strong> to create your personalized schedule.</p>
+      </div>
+
+      <!-- Daily view -->
+      <div id="daily-view"></div>
+
+      <!-- Table view -->
+      <div id="table-view" style="display:none">
+        <div class="card" style="overflow-x:auto">
+          <table class="timetable" id="main-table">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Subject</th>
+                <th>Time Slot</th>
+                <th>Duration</th>
+                <th>Priority</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+let subjectCount = 0;
+let currentSchedule = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!getCurrentUser()) { window.location.href = 'login.html'; return; }
+
+  // Set default date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('start-date').value = today;
+
+  // Load saved subjects
+  const saved = JSON.parse(localStorage.getItem('lm_subjects') || '[]');
+  if (saved.length >= 1) {
+    saved.forEach(s => addSubjectRow(s.name, s.examDate, s.priority));
+  } else {
+    // Default 5 subjects
+    [
+      { name: 'Mathematics', examDate: '', priority: 'High' },
+      { name: 'Physics', examDate: '', priority: 'High' },
+      { name: 'Chemistry', examDate: '', priority: 'Medium' },
+      { name: 'English', examDate: '', priority: 'Low' },
+      { name: 'Biology', examDate: '', priority: 'Medium' },
+    ].forEach(s => addSubjectRow(s.name, s.examDate, s.priority));
+  }
+  document.getElementById('daily-hours').value = localStorage.getItem('lm_daily_hours') || '6';
+
+  // Load existing plan
+  const savedPlan = localStorage.getItem('lm_timetable');
+  if (savedPlan) {
+    currentSchedule = JSON.parse(savedPlan);
+    renderSchedule();
+  }
+});
+
+function addSubjectRow(name='', examDate='', priority='Medium') {
+  subjectCount++;
+  const col = SUBJECT_COLORS[(subjectCount-1) % SUBJECT_COLORS.length];
+  const row = document.createElement('div');
+  row.className = 'subject-row';
+  row.id = `sub-row-${subjectCount}`;
+  row.innerHTML = `
+    <div class="form-group">
+      <label class="form-label">Subject</label>
+      <input class="form-input subject-name" type="text" placeholder="e.g. Mathematics" value="${name}" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Exam Date</label>
+      <input class="form-input subject-exam" type="date" value="${examDate}" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Priority</label>
+      <select class="form-select subject-priority">
+        <option value="High" ${priority==='High'?'selected':''}>High</option>
+        <option value="Medium" ${priority==='Medium'?'selected':''}>Medium</option>
+        <option value="Low" ${priority==='Low'?'selected':''}>Low</option>
+      </select>
+    </div>
+    <button class="remove-subject-btn" onclick="removeSubjectRow('sub-row-${subjectCount}')" title="Remove">
+      <i class="fas fa-times"></i>
+    </button>
+  `;
+  document.getElementById('subjects-list').appendChild(row);
+}
+
+function removeSubjectRow(id) {
+  const el = document.getElementById(id);
+  if (el && document.querySelectorAll('.subject-row').length > 1) el.remove();
+  else showToast('You need at least one subject!', 'warning');
+}
+
+function getSubjectsFromForm() {
+  const rows = document.querySelectorAll('.subject-row');
+  const subs = [];
+  rows.forEach((row, i) => {
+    const name = row.querySelector('.subject-name').value.trim();
+    if (name) {
+      subs.push({
+        name,
+        examDate: row.querySelector('.subject-exam').value,
+        priority: row.querySelector('.subject-priority').value,
+        color: i % SUBJECT_COLORS.length,
+      });
+    }
+  });
+  return subs;
+}
+
+function generatePlan() {
+  const subjects = getSubjectsFromForm();
+  if (subjects.length < 1) { showToast('Add at least one subject!', 'error'); return; }
+
+  const dailyHours = parseFloat(document.getElementById('daily-hours').value) || 6;
+  const startDate = document.getElementById('start-date').value;
+  const daysCount = parseInt(document.getElementById('plan-days').value) || 14;
+
+  // Simulate AI "thinking"
+  const btn = document.getElementById('generate-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-circle-notch spinner"></i> Generating…';
+
+  setTimeout(() => {
+    currentSchedule = generateTimetable(subjects, dailyHours, startDate, daysCount);
+
+    // Save
+    localStorage.setItem('lm_subjects', JSON.stringify(subjects));
+    localStorage.setItem('lm_daily_hours', String(dailyHours));
+    localStorage.setItem('lm_timetable', JSON.stringify(currentSchedule));
+
+    // Save exams
+    const exams = subjects.filter(s=>s.examDate).map(s=>({subject:s.name,date:s.examDate}));
+    localStorage.setItem('lm_exams', JSON.stringify(exams));
+
+    renderSchedule();
+
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Regenerate Timetable';
+    showToast('AI timetable generated! 🎉', 'success');
+  }, 900);
+}
+
+function renderSchedule() {
+  if (!currentSchedule.length) return;
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('timetable-actions').style.display = 'flex';
+
+  // Daily view
+  const dailyView = document.getElementById('daily-view');
+  dailyView.innerHTML = '';
+  currentSchedule.forEach(day => {
+    if (!day.sessions.length) return;
+    const card = document.createElement('div');
+    card.className = 'timetable-day-card';
+    card.innerHTML = `
+      <div class="timetable-day-header">
+        <span class="timetable-day-name"><i class="fas fa-calendar-day" style="color:var(--accent);margin-right:8px"></i>${day.dayLabel}</span>
+        <span class="timetable-day-hours"><i class="fas fa-clock" style="margin-right:4px"></i>${day.totalHours}h total</span>
+      </div>
+      <div class="timetable-sessions">${day.sessions.map((s,i) => {
+        const col = SUBJECT_COLORS[i % SUBJECT_COLORS.length];
+        return `
+          <div class="timetable-session">
+            <span class="session-time">${s.startTime} – ${s.endTime}</span>
+            <span class="subject-pill" style="background:${col.bg};color:${col.text}">
+              ${s.subject}
+            </span>
+            <span class="badge badge-${s.priority.toLowerCase()}" style="margin-left:auto">${s.priority}</span>
+            <span class="session-dur" style="margin-left:12px">${s.duration}m</span>
+          </div>`;
+      }).join('')}</div>`;
+    dailyView.appendChild(card);
+  });
+
+  // Table view
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  currentSchedule.forEach(day => {
+    day.sessions.forEach((s, i) => {
+      const col = SUBJECT_COLORS[i % SUBJECT_COLORS.length];
+      tbody.innerHTML += `
+        <tr>
+          <td style="font-size:.82rem;color:var(--text2)">${day.dayLabel}</td>
+          <td><span class="subject-pill" style="background:${col.bg};color:${col.text}">${s.subject}</span></td>
+          <td><span class="time-slot-chip"><i class="fas fa-clock"></i>${s.startTime} – ${s.endTime}</span></td>
+          <td style="font-weight:600">${s.duration} min</td>
+          <td><span class="badge badge-${s.priority.toLowerCase()}">${s.priority}</span></td>
+        </tr>`;
+    });
+  });
+}
+
+function switchView(view, btn) {
+  document.querySelectorAll('.planner-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  if (view === 'daily') {
+    document.getElementById('daily-view').style.display = 'block';
+    document.getElementById('table-view').style.display = 'none';
+  } else {
+    document.getElementById('daily-view').style.display = 'none';
+    document.getElementById('table-view').style.display = 'block';
+  }
+}
+
+function clearPlan() {
+  if (!confirm('Clear your current timetable?')) return;
+  localStorage.removeItem('lm_timetable');
+  currentSchedule = [];
+  document.getElementById('daily-view').innerHTML = '';
+  document.getElementById('table-body').innerHTML = '';
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('timetable-actions').style.display = 'none';
+  document.getElementById('generate-btn').innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Generate AI Timetable';
+  showToast('Plan cleared.', 'info');
+}
+
+function exportTimetable() {
+  if (!currentSchedule.length) return;
+  let csv = 'Day,Subject,Start,End,Duration (min),Priority\n';
+  currentSchedule.forEach(day => {
+    day.sessions.forEach(s => {
+      csv += `"${day.dayLabel}","${s.subject}","${s.startTime}","${s.endTime}",${s.duration},"${s.priority}"\n`;
+    });
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'learnmate_timetable.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Timetable exported as CSV!', 'success');
+}
+</script>
+</body>
+</html>
